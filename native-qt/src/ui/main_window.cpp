@@ -1054,11 +1054,6 @@ void MainWindow::loadPersistedSettings() {
     }
     updateAlphaBackgroundColorButton();
 
-    minimizeToTrayOnClose_ = settings.value("ui/minimizeToTrayOnClose", true).toBool();
-    if (minimizeToTrayOnCloseAction_) {
-        minimizeToTrayOnCloseAction_->setChecked(minimizeToTrayOnClose_);
-    }
-
     onBitratePresetChanged(bitrateSelect_ ? bitrateSelect_->currentIndex() : 0);
     outputProfiles_.clear();
     const auto profiles = QJsonDocument::fromJson(protectOutputProfiles(
@@ -1097,7 +1092,6 @@ void MainWindow::savePersistedSettings() {
     settings.setValue("stream/maxViewers", viewerLimitSpin_ ? viewerLimitSpin_->value() : 10);
     settings.setValue("stream/roomModeLqEnabled", roomModeLqPreference_);
     settings.setValue("ui/advancedVisible", advancedToggle_ ? advancedToggle_->isChecked() : false);
-    settings.setValue("ui/minimizeToTrayOnClose", minimizeToTrayOnClose_);
     const auto resolution = canonicalResolution(resolutionSelect_ ? resolutionSelect_->currentText() : QString("1280x720"));
     // Do not replace the last valid setting while a custom value is incomplete.
     if (!resolution.isEmpty()) settings.setValue("video/resolution", resolution);
@@ -1334,9 +1328,6 @@ void MainWindow::connectPersistedSettingSignals() {
     if (ffmpegOptionsInput_) {
         connect(ffmpegOptionsInput_, &QLineEdit::textChanged, this, saveNow);
     }
-    if (minimizeToTrayOnCloseAction_) {
-        connect(minimizeToTrayOnCloseAction_, &QAction::toggled, this, saveNow);
-    }
 }
 
 void MainWindow::setupMenuBar() {
@@ -1392,13 +1383,6 @@ void MainWindow::setupMenuBar() {
     auto *refreshAction = viewMenu->addAction("Refresh Windows");
     connect(refreshAction, &QAction::triggered, this, [this]() {
         onRefreshWindows();
-    });
-
-    minimizeToTrayOnCloseAction_ = viewMenu->addAction("Minimize To Tray On Close");
-    minimizeToTrayOnCloseAction_->setCheckable(true);
-    minimizeToTrayOnCloseAction_->setChecked(minimizeToTrayOnClose_);
-    connect(minimizeToTrayOnCloseAction_, &QAction::toggled, this, [this](bool checked) {
-        minimizeToTrayOnClose_ = checked;
     });
 
     auto *helpMenu = menuBar()->addMenu("&Help");
@@ -2342,14 +2326,7 @@ void MainWindow::setupUI() {
 
 void MainWindow::setupTrayIcon() {
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {
-        spdlog::warn("[UI] System tray unavailable; disabling Minimize To Tray On Close");
-        minimizeToTrayOnClose_ = false;
-        if (minimizeToTrayOnCloseAction_) {
-            QSignalBlocker blocker(minimizeToTrayOnCloseAction_);
-            minimizeToTrayOnCloseAction_->setChecked(false);
-            minimizeToTrayOnCloseAction_->setEnabled(false);
-            minimizeToTrayOnCloseAction_->setToolTip("System tray is unavailable on this system");
-        }
+        spdlog::warn("[UI] System tray unavailable");
         return;
     }
 
@@ -4513,33 +4490,6 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 
     if (!runtimeOptions_.systemIntegrationsEnabled) {
         QMainWindow::closeEvent(event);
-        return;
-    }
-
-    if (!quitRequested_ && minimizeToTrayOnClose_) {
-        if (!trayIcon_ && QSystemTrayIcon::isSystemTrayAvailable()) {
-            setupTrayIcon();
-        }
-
-        if (trayIcon_ && !trayIcon_->isVisible()) {
-            trayIcon_->show();
-        }
-
-        if (!trayIcon_ || !trayIcon_->isVisible()) {
-            event->ignore();
-            show();
-            raise();
-            activateWindow();
-            updateStatus("System tray unavailable. App remains open.", "error");
-            spdlog::warn("[UI] Close-to-tray requested but tray icon is unavailable; keeping window visible");
-            return;
-        }
-
-        event->ignore();
-        hide();
-        if (showHideAction_) {
-            showHideAction_->setText("Show");
-        }
         return;
     }
 

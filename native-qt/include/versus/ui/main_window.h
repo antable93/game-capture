@@ -220,7 +220,6 @@ class MainWindow : public QMainWindow {
     QAction *openShareLinkAction_ = nullptr;
     QAction *openShareLinkTrayAction_ = nullptr;
     QAction *resetDefaultsAction_ = nullptr;
-    QAction *minimizeToTrayOnCloseAction_ = nullptr;
 
     // Stats timer
     QTimer *statsTimer_ = nullptr;
@@ -241,7 +240,6 @@ class MainWindow : public QMainWindow {
     bool stopAfterPendingStart_ = false;
     bool forceQuitEnabled_ = false;
     bool forceQuitRequested_ = false;
-    bool minimizeToTrayOnClose_ = true;
     bool loadingPersistedSettings_ = false;
     bool roomModeLqPreference_ = true;
     bool configControlsEnabled_ = true;

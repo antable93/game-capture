@@ -218,6 +218,7 @@ private slots:
     void testResetDefaultsRestoresFreshInstallState();
     void testStatusLabelUpdates();
     void testSystemTrayExists();
+    void testCloseQuitsWithLegacyTraySetting();
     void testStatsPanelHiddenInitially();
     void testInputFieldsExist();
     void testPasswordInputDefaults();
@@ -319,6 +320,20 @@ void TestMainWindow::testInitialState() {
     QCOMPARE(window_->windowTitle(), QString("Game Capture - Powered by VDO.Ninja"));
     QVERIFY(window_->width() >= 900);
     QVERIFY(window_->height() <= 760);
+}
+
+void TestMainWindow::testCloseQuitsWithLegacyTraySetting() {
+    if (!QSystemTrayIcon::isSystemTrayAvailable()) {
+        QSKIP("A system tray is required to exercise the legacy close behavior");
+    }
+    QSettings settings(QSettings::IniFormat, QSettings::UserScope, "VDO.Ninja", "Game Capture");
+    settings.setValue("ui/minimizeToTrayOnClose", true);
+    settings.sync();
+    delete window_;
+    window_ = new versus::ui::MainWindow(nullptr);
+    window_->show();
+    QVERIFY(window_->close());
+    QVERIFY(window_->isHidden());
 }
 
 void TestMainWindow::testCustomResolutionPersistence() {

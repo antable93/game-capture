@@ -91,6 +91,8 @@ See the [Game Capture and Spout2 setup guide](https://docs.vdo.ninja/guides/usin
 
 ## Local Control
 
+Closing the Game Capture window exits the application. To keep it running in the background, use **Hide** from its system tray menu instead.
+
 For same-user automation and local issue collection, the compiled app can expose an opt-in loopback JSON API with `--local-control`. It provides diagnostics, recent logs, source discovery, issue-report export, stop, and quit commands. See the [local control API reference](local-control-api.md).
 
 An optional [MCP bridge for AI assistants](ai-control.md) adds structured launch, status, monitoring, source discovery, recovery, and firewall inspection tools. It works with the packaged app and avoids screen scraping for routine control and diagnosis.

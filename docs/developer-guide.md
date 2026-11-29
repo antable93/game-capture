@@ -32,7 +32,7 @@ Primary QA plans and gates live in `native-qt/qa/`.
 
 Release readiness also runs the packaged Windows desktop workflow, checking
 unwanted sound requests, source selection/removal, FFmpeg failure responsiveness,
-local diagnostics, H.264/VP9 GUI streaming with browser playback, and tray reminders.
+local diagnostics, H.264/VP9 GUI streaming with browser playback, and window-close shutdown.
 It requires Node.js/Playwright and installed Google Chrome, an interactive Windows desktop,
 and 64-bit Python 3 with Tk support. Its runner installs pinned observer dependencies
 into `native-qt/.cache/desktop-ui-python` on first use. Close existing Game Capture

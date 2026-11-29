@@ -495,22 +495,11 @@ def main():
         check("ordinary-workflows-request-no-system-alerts", not any(e.get("event") == 2 for e in events))
         check("status-accessibility-announcements-preserved", any(e.get("event") == 0x80d0 for e in events))
 
-        phase = "close-to-tray"
-        tray = next(e for e in events if e.get("kind") == "tray_handle")
-        for _ in range(2):
-            window.close()
-            wait_for(lambda: not user32.IsWindowVisible(hwnd), "window hides to tray")
-            time.sleep(.75)  # Include shell notification audio in loopback coverage.
-            # Deliver the same shell notification as activating this tray icon.
-            user32.PostMessageW(int(tray["hwnd"], 16), tray["callback"], 0, (tray["id"] << 16) | 0x400)
-            wait_for(lambda: bool(user32.IsWindowVisible(hwnd)), "tray activation restores window")
-            time.sleep(.75)
         reminders = [e for e in events if e.get("kind") == "tray" and e.get("message")]
-        check("tray-workflows-request-no-notification-balloons", len(reminders) == 0, reminders)
-        check("tray-workflows-request-no-sounds", not any(e.get("kind") == "sound" for e in events))
+        check("workflows-request-no-tray-notification-balloons", len(reminders) == 0, reminders)
         check("observer-had-no-errors", not any(e.get("type") == "error" for e in events))
 
-        phase = "quit-during-probe"
+        phase = "close-during-probe"
         window.wheel_mouse_input(coords=(window.rectangle().width() - 25, 150), wheel_dist=-25)
         time.sleep(.5)
         choose_combo(codec, "AV1 (Experimental, auto fallback)")
@@ -522,10 +511,10 @@ def main():
         process_handle = win32api.OpenProcess(win32con.SYNCHRONIZE | win32con.PROCESS_QUERY_INFORMATION, False, pid)
         try:
             window.set_focus()
-            window.menu_select("File->Quit")
+            window.close()
             exited = win32event.WaitForSingleObject(process_handle, 8000) == win32con.WAIT_OBJECT_0
             exit_code = win32process.GetExitCodeProcess(process_handle)
-            check("quit-during-probe-finishes-without-crash", exited and exit_code == 0, {"exited": exited, "exitCode": exit_code})
+            check("close-during-probe-finishes-without-crash", exited and exit_code == 0, {"exited": exited, "exitCode": exit_code})
         finally:
             process_handle.Close()
     except BaseException as error:
@@ -543,7 +532,7 @@ def main():
         if audio_thread:
             audio_thread.join(timeout=3)
             required_phases = {"startup", "ffmpeg-failed-start", "gui-streaming",
-                               "background-source-disappears", "close-to-tray", "quit-during-probe"}
+                               "background-source-disappears", "close-during-probe"}
             observed_phases = {block["phase"] for block in system_audio["blocks"]}
             system_audio["missingPhases"] = sorted(required_phases - observed_phases)
             system_audio["complete"] = (not system_audio["missingPhases"] and
