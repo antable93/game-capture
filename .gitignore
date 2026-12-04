@@ -6,6 +6,8 @@ native-qt/build-test/
 native-qt/build-review/
 native-qt/build-review2/
 native-qt/build-*/
+native-qt/.cmake-verify/
+native-qt/.cmake-verify-*/
 
 # Distribution packages (built locally)
 archive/native-imgui/dist/
