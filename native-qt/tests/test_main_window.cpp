@@ -75,6 +75,16 @@ class MainWindowTestAccess {
 }  // namespace versus::ui
 
 namespace {
+#ifdef __APPLE__
+constexpr auto textureSourceMode = "syphon";
+constexpr auto textureSourceLabel = "Syphon";
+constexpr bool macBackend = true;
+#else
+constexpr auto textureSourceMode = "spout";
+constexpr auto textureSourceLabel = "Spout2";
+constexpr bool macBackend = false;
+#endif
+
 
 const QString kRoomQualityUnavailableText = QStringLiteral(
     "Room Quality is unavailable with this codec. Select H.264 to use it.");
@@ -240,10 +250,10 @@ private slots:
     void testVideoSourceModeControl();
     void testCameraBasicOptions();
     void testPersistedCameraOptions();
-    void testPersistedSpoutModeUsesNoAudio();
+    void testPersistedTextureSourceUsesNoAudio();
     void testPersistedCameraModeLeavesMicrophoneOff();
     void testMissingSavedMicrophoneDisablesCapture();
-    void testSpoutSelectionPreviewMessaging();
+    void testTextureSourceSelectionPreviewMessaging();
     void testCameraSelectionPreviewMessaging();
     void testIceModeOptions();
     void testIceModeMapping_data();
@@ -677,7 +687,7 @@ void TestMainWindow::testVideoSourceModeControl() {
     QVERIFY(audioCombo != nullptr);
     QVERIFY(sourceCombo->findData("window") >= 0);
     QVERIFY(sourceCombo->findData("camera") >= 0);
-    QVERIFY(sourceCombo->findData("spout") >= 0);
+    QVERIFY(sourceCombo->findData(textureSourceMode) >= 0);
     QCOMPARE(sourceCombo->currentData().toString(), QString("window"));
 
     const int selectedWindowAudioIndex = audioCombo->findData("selected-window");
@@ -685,14 +695,18 @@ void TestMainWindow::testVideoSourceModeControl() {
     audioCombo->setCurrentIndex(selectedWindowAudioIndex);
     QCOMPARE(audioCombo->currentData().toString(), QString("selected-window"));
 
-    const int spoutIndex = sourceCombo->findData("spout");
-    QVERIFY(spoutIndex >= 0);
-    QVERIFY(sourceCombo->itemText(spoutIndex).contains("avatar", Qt::CaseInsensitive));
-    QVERIFY(sourceCombo->toolTip().contains("VTube Studio"));
-    QVERIFY(sourceCombo->toolTip().contains("Warudo"));
-    QVERIFY(sourceCombo->toolTip().contains("same GPU", Qt::CaseInsensitive));
-    sourceCombo->setCurrentIndex(spoutIndex);
-    QCOMPARE(sourceCombo->currentData().toString(), QString("spout"));
+    const int textureIndex = sourceCombo->findData(textureSourceMode);
+    QVERIFY(textureIndex >= 0);
+    if (macBackend) {
+        QVERIFY(sourceCombo->itemText(textureIndex).contains("Syphon"));
+    } else {
+        QVERIFY(sourceCombo->itemText(textureIndex).contains("avatar", Qt::CaseInsensitive));
+        QVERIFY(sourceCombo->toolTip().contains("VTube Studio"));
+        QVERIFY(sourceCombo->toolTip().contains("Warudo"));
+        QVERIFY(sourceCombo->toolTip().contains("same GPU", Qt::CaseInsensitive));
+    }
+    sourceCombo->setCurrentIndex(textureIndex);
+    QCOMPARE(sourceCombo->currentData().toString(), QString(textureSourceMode));
     QCOMPARE(audioCombo->currentData().toString(), QString("none"));
 
     const int cameraIndex = sourceCombo->findData("camera");
@@ -764,12 +778,12 @@ void TestMainWindow::testPersistedCameraOptions() {
     QCOMPARE(frameRate->currentData().toInt(), 24);
 }
 
-void TestMainWindow::testPersistedSpoutModeUsesNoAudio() {
+void TestMainWindow::testPersistedTextureSourceUsesNoAudio() {
     delete window_;
     window_ = nullptr;
 
     QSettings settings(QSettings::IniFormat, QSettings::UserScope, "VDO.Ninja", "Game Capture");
-    settings.setValue("video/sourceMode", "spout");
+    settings.setValue("video/sourceMode", textureSourceMode);
     settings.setValue("audio/source", "selected-window");
     settings.sync();
 
@@ -779,7 +793,7 @@ void TestMainWindow::testPersistedSpoutModeUsesNoAudio() {
     auto *audioCombo = window_->findChild<QComboBox*>("audioSourceSelect");
     QVERIFY(sourceCombo != nullptr);
     QVERIFY(audioCombo != nullptr);
-    QCOMPARE(sourceCombo->currentData().toString(), QString("spout"));
+    QCOMPARE(sourceCombo->currentData().toString(), QString(textureSourceMode));
     QCOMPARE(audioCombo->currentData().toString(), QString("none"));
 }
 
@@ -821,7 +835,7 @@ void TestMainWindow::testMissingSavedMicrophoneDisablesCapture() {
     QVERIFY(!window_->findChild<QPushButton*>("microphoneMuteButton")->isEnabled());
 }
 
-void TestMainWindow::testSpoutSelectionPreviewMessaging() {
+void TestMainWindow::testTextureSourceSelectionPreviewMessaging() {
     auto *sourceCombo = window_->findChild<QComboBox*>("sourceModeSelect");
     auto *windowList = window_->findChild<versus::ui::WindowListWidget*>();
     auto *preview = window_->findChild<QLabel*>("selectedPreview");
@@ -829,9 +843,9 @@ void TestMainWindow::testSpoutSelectionPreviewMessaging() {
     QVERIFY(windowList != nullptr);
     QVERIFY(preview != nullptr);
 
-    const int spoutIndex = sourceCombo->findData("spout");
-    QVERIFY(spoutIndex >= 0);
-    sourceCombo->setCurrentIndex(spoutIndex);
+    const int textureIndex = sourceCombo->findData(textureSourceMode);
+    QVERIFY(textureIndex >= 0);
+    sourceCombo->setCurrentIndex(textureIndex);
 
     std::vector<versus::video::WindowInfo> senders;
     versus::video::WindowInfo sender;
@@ -848,7 +862,7 @@ void TestMainWindow::testSpoutSelectionPreviewMessaging() {
     QCOMPARE(listWidget->count(), 1);
     listWidget->setCurrentRow(0);
 
-    QVERIFY(preview->text().contains("Spout2 sender selected"));
+    QVERIFY(preview->text().contains(QString(textureSourceLabel) + " sender selected"));
     QVERIFY(preview->text().contains("VTubeStudioSpout"));
     QVERIFY(preview->text().contains("For transparency: enable alpha or a chroma background"));
     QVERIFY(preview->text().contains("Video only"));
@@ -963,7 +977,8 @@ void TestMainWindow::testAudioSourceOptions() {
     auto *audioSourceCombo = window_->findChild<QComboBox*>("audioSourceSelect");
     QVERIFY(audioSourceCombo != nullptr);
     QCOMPARE(audioSourceCombo->currentData().toString(), QString("selected-window"));
-    QVERIFY(audioSourceCombo->findData("communications-output") >= 0);
+    QCOMPARE(audioSourceCombo->findData("communications-output") >= 0, !macBackend);
+    QVERIFY(audioSourceCombo->findData("default-output") >= 0);
     QVERIFY(audioSourceCombo->findData("default-microphone") >= 0);
 
     auto *includeMicCheck = window_->findChild<QCheckBox*>("includeMicrophoneCheck");
@@ -1754,9 +1769,9 @@ void TestMainWindow::testRoomQualityH265LatentAlphaEffectiveUi() {
     const bool restoredFfmpegPathEnabled = ffmpegPath->isEnabled();
     const bool restoredFfmpegOptionsEnabled = ffmpegOptions->isEnabled();
 
-    const int spoutIndex = sourceMode->findData(QStringLiteral("spout"));
-    QVERIFY(spoutIndex >= 0);
-    sourceMode->setCurrentIndex(spoutIndex);
+    const int textureIndex = sourceMode->findData(QString(textureSourceMode));
+    QVERIFY(textureIndex >= 0);
+    sourceMode->setCurrentIndex(textureIndex);
     std::vector<versus::video::WindowInfo> senders;
     versus::video::WindowInfo sender;
     sender.id = "H265LatentAlphaSpout";
@@ -1789,8 +1804,8 @@ void TestMainWindow::testRoomQualityH265LatentAlphaEffectiveUi() {
     QCOMPARE(unlockedColorEnabled, expectedColorEnabled);
     QVERIFY(unlockedBackgroundTooltip.contains("Composites transparent", Qt::CaseInsensitive));
     QVERIFY(!unlockedBackgroundTooltip.contains("Alpha-preserving encode is enabled", Qt::CaseInsensitive));
-    QVERIFY(unlockedFfmpegPathEnabled);
-    QVERIFY(unlockedFfmpegOptionsEnabled);
+    QCOMPARE(unlockedFfmpegPathEnabled, !macBackend);
+    QCOMPARE(unlockedFfmpegOptionsEnabled, !macBackend);
     QVERIFY(!unlockedFfmpegStatus.contains("libvpx", Qt::CaseInsensitive));
     QVERIFY(!unlockedFfmpegStatus.contains("VP9 alpha", Qt::CaseInsensitive));
     QVERIFY(!unlockedFfmpegStatus.contains("alpha mask", Qt::CaseInsensitive));
@@ -1807,8 +1822,8 @@ void TestMainWindow::testRoomQualityH265LatentAlphaEffectiveUi() {
     QCOMPARE(restoredColorEnabled, expectedColorEnabled);
     QVERIFY(restoredBackgroundTooltip.contains("Composites transparent", Qt::CaseInsensitive));
     QVERIFY(!restoredBackgroundTooltip.contains("Alpha-preserving encode is enabled", Qt::CaseInsensitive));
-    QVERIFY(restoredFfmpegPathEnabled);
-    QVERIFY(restoredFfmpegOptionsEnabled);
+    QCOMPARE(restoredFfmpegPathEnabled, !macBackend);
+    QCOMPARE(restoredFfmpegOptionsEnabled, !macBackend);
     QVERIFY(!previewText.contains("True alpha", Qt::CaseInsensitive));
     if (backgroundValue == QStringLiteral("chroma")) {
         QVERIFY(previewText.contains("Chroma output over #00FF00", Qt::CaseInsensitive));
@@ -2423,25 +2438,11 @@ void TestMainWindow::testFfmpegAdvancedControls() {
     QVERIFY(!pathInput->isEnabled());
     QVERIFY(!optionsInput->isEnabled());
 
-    auto combos = window_->findChildren<QComboBox*>();
-    QComboBox *encoderCombo = nullptr;
-    int ffmpegIndex = -1;
-    for (auto *combo : combos) {
-        for (int i = 0; i < combo->count(); ++i) {
-            if (combo->itemData(i).toString() == "ffmpeg_nvenc") {
-                encoderCombo = combo;
-                ffmpegIndex = i;
-                break;
-            }
-        }
-        if (encoderCombo) {
-            break;
-        }
-    }
-
-    QVERIFY(encoderCombo != nullptr);
-    QVERIFY(ffmpegIndex >= 0);
-    encoderCombo->setCurrentIndex(ffmpegIndex);
+    auto *control = window_->findChild<QComboBox*>(macBackend ? "codecSelect" : "encoderSelect");
+    QVERIFY(control);
+    const int index = control->findData(macBackend ? "vp9" : "ffmpeg_nvenc");
+    QVERIFY(index >= 0);
+    control->setCurrentIndex(index);
     QVERIFY(pathInput->isEnabled());
     QVERIFY(optionsInput->isEnabled());
 }
@@ -2461,18 +2462,18 @@ void TestMainWindow::testCodecControls() {
     QVERIFY(alphaCheck->isEnabled());
     QVERIFY(alphaCheck->text().contains("H.264"));
 
-    const int qsvIndex = encoderCombo->findData("qsv");
-    QVERIFY(qsvIndex >= 0);
-    encoderCombo->setCurrentIndex(qsvIndex);
-    // H.264 Quick Sync also needs the external encoder and a usable path field.
-    QVERIFY(ffmpegPathInput->isEnabled());
+    const QString hardware = macBackend ? "videotoolbox" : "qsv";
+    const int hardwareIndex = encoderCombo->findData(hardware);
+    QVERIFY(hardwareIndex >= 0);
+    encoderCombo->setCurrentIndex(hardwareIndex);
+    QCOMPARE(ffmpegPathInput->isEnabled(), !macBackend);
 
     const int av1Index = codecCombo->findData("av1");
     QVERIFY(av1Index >= 0);
     codecCombo->setCurrentIndex(av1Index);
-    QCOMPARE(encoderCombo->currentData().toString(), QString("qsv"));
+    QCOMPARE(encoderCombo->currentData().toString(), hardware);
     QVERIFY(ffmpegPathInput->isEnabled());
-    QVERIFY(alphaCheck->isEnabled());
+    QCOMPARE(alphaCheck->isEnabled(), !macBackend);
 }
 
 void TestMainWindow::testAlphaBackgroundControls() {
@@ -2518,7 +2519,7 @@ void TestMainWindow::testFfmpegAlphaStatusMessaging() {
     alphaCheck->setChecked(true);
 
     QTRY_VERIFY_WITH_TIMEOUT(!statusLabel->text().startsWith("Checking"), 8000);
-    QVERIFY(statusLabel->text().contains("ffmpeg.exe", Qt::CaseInsensitive));
+    QVERIFY(statusLabel->text().contains(macBackend ? "FFmpeg" : "ffmpeg.exe", Qt::CaseInsensitive));
     QVERIFY(statusLabel->text().contains("VP9 alpha", Qt::CaseInsensitive) ||
             statusLabel->text().contains("alpha mask", Qt::CaseInsensitive));
     QVERIFY(statusLabel->text().contains("FFmpeg/libvpx", Qt::CaseInsensitive) ||
@@ -2552,7 +2553,7 @@ void TestMainWindow::testAlphaWorkflowMessaging() {
 
     const int vp9Index = codecCombo->findData("vp9");
     QVERIFY(vp9Index >= 0);
-    QVERIFY(codecCombo->itemText(vp9Index).contains("OBS Alpha"));
+    QVERIFY(codecCombo->itemText(vp9Index).contains(macBackend ? "Software" : "OBS Alpha"));
 
     codecCombo->setCurrentIndex(vp9Index);
     QVERIFY(alphaCheck->isEnabled());

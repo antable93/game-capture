@@ -1,0 +1,205 @@
+name: Packaged Windows transparency
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Existing workflow run ID to replay its packaged candidate (optional)
+        type: string
+        required: false
+      run_soaks:
+        description: Run both 30-minute release playback soaks on the replayed candidate
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build and package candidate
+        if: inputs.candidate_run == ''
+        shell: pwsh
+        run: ./native-qt/qa/build-transparency-candidate.ps1
+      - name: Preserve exact candidate and Spout fixture
+        if: inputs.candidate_run == ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-candidate-${{ github.sha }}
+          path: |
+            native-qt/dist/game-capture-*-win64.zip
+            native-qt/dist/game-capture-*-setup.exe
+            native-qt/dist/game-capture-*-portable.exe
+            native-qt/dist/game-capture-*-ffmpeg-source-info.zip
+            native-qt/build-transparency/bin/spout_test_sender.exe
+          if-no-files-found: error
+          retention-days: 7
+      - name: Download existing candidate
+        if: inputs.candidate_run != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: ${{ inputs.candidate_run }}
+          github-token: ${{ github.token }}
+          pattern: windows-candidate-*
+          merge-multiple: true
+          path: native-qt/candidate-replay
+      - name: Verify and extract replay
+        if: inputs.candidate_run != ''
+        shell: pwsh
+        run: |
+          $zip = @(Get-ChildItem native-qt/candidate-replay -Recurse -Filter '*-win64.zip')
+          $sender = @(Get-ChildItem native-qt/candidate-replay -Recurse -Filter spout_test_sender.exe)
+          if ($zip.Count -ne 1 -or $sender.Count -ne 1) { throw 'Expected a single candidate and Spout fixture' }
+          Expand-Archive $zip[0].FullName "$env:RUNNER_TEMP/capture-package"
+          $manifest = Get-Content "$env:RUNNER_TEMP/capture-package/release-artifact-manifest.json" -Raw | ConvertFrom-Json
+          foreach ($file in $manifest.payload.files) {
+            if ((Get-FileHash (Join-Path "$env:RUNNER_TEMP/capture-package" $file.relativePath)).Hash -ne $file.sha256) { throw $file.relativePath }
+          }
+          Add-Content $env:GITHUB_ENV ("CAPTURE_SENDER=" + $sender[0].FullName)
+          Add-Content $env:GITHUB_ENV 'CAPTURE_PACKAGE_READY=1'
+      - name: Prepare desktop and browser observers
+        working-directory: native-qt
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController | Format-Table Name, DriverVersion
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          py -3.12 -m venv .cache/desktop-ui-python
+          .cache/desktop-ui-python/Scripts/python -m pip install pywinauto==0.6.9 Pillow==12.3.0 psutil==7.2.2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./qa/prepare-obs-transparency.ps1 -Root "$PWD/qa/reports/alpha-obs"
+      - name: Packaged diagnostics and shutdown
+        if: ${{ !cancelled() && env.CAPTURE_PACKAGE_READY == '1' }}
+        shell: pwsh
+        run: |
+          py -3.12 native-qt/e2e/diagnostics-snapshot-packaged-e2e.py --publisher "$env:RUNNER_TEMP/capture-package/game-capture.exe" --reports "$env:RUNNER_TEMP/capture-diagnostics"
+      - name: Install, launch, quit and uninstall the candidate
+        if: ${{ !cancelled() && env.CAPTURE_PACKAGE_READY == '1' }}
+        shell: pwsh
+        run: |
+          $root = if (Test-Path native-qt/candidate-replay) { 'native-qt/candidate-replay' } else { 'native-qt/dist' }
+          $setup = @(Get-ChildItem $root -Recurse -Filter 'game-capture-*-setup.exe')
+          if ($setup.Count -ne 1) { throw 'Expected one versioned candidate installer' }
+          ./native-qt/e2e/installer-firewall-e2e.ps1 -InstallerPath $setup[0].FullName -ReportDir "$env:RUNNER_TEMP/capture-installer"
+      - name: Copy Link into OBS Browser Source (layered window)
+        id: obs_window
+        if: ${{ !cancelled() && env.CAPTURE_PACKAGE_READY == '1' }}
+        working-directory: native-qt
+        shell: pwsh
+        run: |
+          .cache/desktop-ui-python/Scripts/python e2e/copied-link-obs-alpha.py --publisher "$env:RUNNER_TEMP/capture-package/game-capture.exe" --obs "$PWD/qa/reports/alpha-obs" --output "$env:RUNNER_TEMP/obs-window"
+      - name: Repeat failed OBS composite using software WebGL
+        if: ${{ !cancelled() && steps.obs_window.outcome == 'failure' }}
+        working-directory: native-qt
+        shell: pwsh
+        run: |
+          .cache/desktop-ui-python/Scripts/python e2e/copied-link-obs-alpha.py --publisher "$env:RUNNER_TEMP/capture-package/game-capture.exe" --obs "$PWD/qa/reports/alpha-obs" --software-webgl --output "$env:RUNNER_TEMP/obs-warp"
+      - name: Copy Link into OBS Browser Source (Spout)
+        if: ${{ !cancelled() && env.CAPTURE_PACKAGE_READY == '1' }}
+        working-directory: native-qt
+        shell: pwsh
+        run: |
+          .cache/desktop-ui-python/Scripts/python e2e/copied-link-obs-alpha.py --publisher "$env:RUNNER_TEMP/capture-package/game-capture.exe" --obs "$PWD/qa/reports/alpha-obs" --sender "$env:CAPTURE_SENDER" --output "$env:RUNNER_TEMP/obs-spout"
+      - name: Ordinary window capture and Chrome playback
+        if: ${{ !cancelled() && env.CAPTURE_PACKAGE_READY == '1' }}
+        working-directory: native-qt
+        shell: pwsh
+        run: |
+          .cache/desktop-ui-python/Scripts/python e2e/window-compatibility-packaged.py --normal-window --publisher "$env:RUNNER_TEMP/capture-package/game-capture.exe" --output "$env:RUNNER_TEMP/window-playback"
+      - name: Copy Link into Chrome and Edge and recover a missed alpha announcement
+        if: ${{ !cancelled() && env.CAPTURE_PACKAGE_READY == '1' }}
+        working-directory: native-qt
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($browser in 'chrome', 'msedge') {
+            .cache/desktop-ui-python/Scripts/python e2e/copied-link-obs-alpha.py --publisher "$env:RUNNER_TEMP/capture-package/game-capture.exe" --browser $browser --output "$env:RUNNER_TEMP/$browser-window"
+            if ($LASTEXITCODE) { $failed = $true }
+          }
+          if ($failed) { throw 'Copied link browser playback failed' }
+      - name: Packaged Spout and browser playback
+        if: ${{ !cancelled() && env.CAPTURE_PACKAGE_READY == '1' }}
+        shell: pwsh
+        working-directory: native-qt
+        run: |
+          $failed = $false
+          foreach ($profile in @(@('chrome', 'true'), @('msedge', 'false'))) {
+            node e2e/browser-alpha-packaged-e2e.js "--publisher=$env:RUNNER_TEMP/capture-package/game-capture.exe" "--sender=$env:CAPTURE_SENDER" "--output=$env:RUNNER_TEMP/capture-browser-$($profile[0])" --encoder=software --width=640 --height=360 --fps=30 "--premultiplied=$($profile[1])" "--browser=$($profile[0])"
+            if ($LASTEXITCODE) { $failed = $true }
+          }
+          if ($failed) { throw 'Packaged browser playback failed' }
+      - name: Save OBS composite evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: obs-composites-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/obs-*/over-*.png
+            ${{ runner.temp }}/obs-*/result.json
+            ${{ runner.temp }}/obs-*/composite.json
+            ${{ runner.temp }}/chrome-window/result.json
+            ${{ runner.temp }}/msedge-window/result.json
+          if-no-files-found: ignore
+          retention-days: 7
+  playback-soak:
+    if: inputs.run_soaks && inputs.candidate_run != ''
+    runs-on: windows-2022
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - script: stream-soak.js
+            hold: 15000
+          - script: dual-quality-soak.js
+            hold: 4000
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: ${{ inputs.candidate_run }}
+          github-token: ${{ github.token }}
+          pattern: windows-candidate-*
+          merge-multiple: true
+          path: native-qt/candidate-replay
+      - name: Run packaged playback soak
+        working-directory: native-qt
+        shell: pwsh
+        env:
+          SOAK_SCRIPT: ${{ matrix.script }}
+          SOAK_HOLD_MS: ${{ matrix.hold }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $zip = @(Get-ChildItem candidate-replay -Recurse -Filter '*-win64.zip')
+          if ($zip.Count -ne 1) { throw 'Expected one candidate archive' }
+          $package = Join-Path $env:RUNNER_TEMP 'soak-package'
+          Expand-Archive $zip[0].FullName $package
+          $manifest = Get-Content "$package/release-artifact-manifest.json" -Raw | ConvertFrom-Json
+          foreach ($item in $manifest.payload.files) {
+            if ((Get-FileHash (Join-Path $package $item.relativePath)).Hash -ne $item.sha256) { throw $item.relativePath }
+          }
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install chromium
+          $env:GAME_CAPTURE_WINDOW_FILTER = "Game Capture Soak " + [guid]::NewGuid().ToString('N')
+          $env:GAME_CAPTURE_SUPPRESS_FIREWALL_WARNING = '1'
+          $source = Start-Process powershell.exe -ArgumentList "-NoProfile -STA -File `"$PWD/qa/e2e-capture-source.ps1`" -Title `"$env:GAME_CAPTURE_WINDOW_FILTER`"" -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(20)
+            do {
+              $source.Refresh()
+              if ($source.HasExited) { throw 'Capture source exited before playback' }
+              if ($source.MainWindowTitle -eq $env:GAME_CAPTURE_WINDOW_FILTER) { break }
+              Start-Sleep -Milliseconds 200
+            } until ((Get-Date) -gt $deadline)
+            if ($source.MainWindowTitle -ne $env:GAME_CAPTURE_WINDOW_FILTER) { throw 'Capture source window did not open' }
+            node "e2e/$env:SOAK_SCRIPT" "--publisher-path=$package/game-capture.exe" --duration-min=30 "--hold-ms=$env:SOAK_HOLD_MS" --video-encoder=software
+          } finally {
+            if (!$source.HasExited) { $source.Kill() }
+          }

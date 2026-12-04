@@ -105,9 +105,42 @@ directory), `GAME_CAPTURE_RELEASE_MANIFEST_SHA256` (the independently recorded
 manifest digest), `NINJA_PLUGIN_REPO` (an OBS-ready checkout), and
 `GAME_CAPTURE_FIREFOX_PATH`. Dispatch requires a self-hosted runner with the
 `Windows` and `X64` labels. QA runs are manual-only; artifact uploads default off
-and expire after one day when explicitly enabled. See [local security and QA
+and expire after one day when explicitly enabled in QA Fast Gate. See [local security and QA
 cost controls](development-security.md).
 The normal fast-gate mode continues to build and validate its own package.
+
+### Check a Windows transparency candidate
+
+Run **Packaged Windows transparency** from the Actions tab on `main`. Leave
+`candidate_run` empty to build a new candidate. To repeat the desktop workflows
+against the same binaries, enter the original build's run ID. The workflow
+extracts the release ZIP and checks the files against its manifest before
+starting Game Capture.
+
+The desktop workflows use Copy Link in the packaged GUI, open that exact URL in
+an OBS Browser Source, and measure the foreground over green and magenta
+backgrounds. Chrome and Edge also open the copied link and exercise recovery
+after a missed alpha announcement. The Spout workflows check straight and
+premultiplied input. Spout requires an OpenGL-capable Windows graphics driver,
+and the OBS Browser Source needs WebGL. A failed OBS composite includes a
+renderer capability probe in the job log.
+
+When replaying an existing build, enable `run_soaks` to run the 30-minute
+single-stream and dual-quality playback workflows on separate Windows hosts.
+Both use the software encoder. The run stores the candidate and available OBS
+composite evidence for seven days. Use the full release-readiness procedure
+before publishing.
+
+The Windows 0.2.69 candidate built from `fe1728d` has manifest SHA-256
+`1b1e78dd10217bad790f05f3c860ec3ca40f48166df2bcd4729a373ba62ab0f0`.
+Installation and removal, diagnostics export, ordinary window playback,
+copied-link window transparency in Chrome and Edge, and both 30-minute
+software playback soaks passed. The hosted Hyper-V adapter could not start
+the Spout OpenGL context. OBS Browser Source connected but its WebGL probe
+failed both with default settings and with software rendering requested.
+Spout and OBS compositing on a graphics-capable Windows host remain open.
+[Candidate artifacts](https://github.com/steveseguin/game-capture/actions/runs/46321972052)
+and [packaged playback results](https://github.com/steveseguin/game-capture/actions/runs/46322824197).
 
 ## 2.5) Configure VirusTotal key (optional but recommended)
 
