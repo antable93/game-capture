@@ -1,0 +1,20 @@
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\RESOURCES\RESOURCES.QRC
+setlocal
+C:\Qt\6.7.3\mingw_64\bin\rcc.exe --no-zstd --name resources --output C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/qrc_resources.cpp C:/Users/adeve/source/repos/game-capture/native-qt/resources/resources.qrc
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/adeve/source/repos/game-capture/native-qt -BC:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify --check-stamp-file C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

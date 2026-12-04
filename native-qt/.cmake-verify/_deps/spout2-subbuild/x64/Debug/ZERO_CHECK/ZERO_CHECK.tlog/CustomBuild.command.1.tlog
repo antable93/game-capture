@@ -1,0 +1,10 @@
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\SPOUT2-SUBBUILD\CMAKEFILES\FFEFD7DBDEC68714BE147F7067804A6D\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-subbuild -BC:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-subbuild --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-subbuild/spout2-populate.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

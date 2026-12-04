@@ -105,6 +105,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\native-qt\tools\check-
 
 `matching_installer_rule` describes the dedicated rule in Windows' active policy store; it is not a guarantee of connectivity because other rules and managed policy can override behavior. Rule creation and removal need administrator privileges. The loopback control API does not require a public TCP exception.
 
+When the desktop app starts without a matching enabled rule, it offers to install the program-scoped UDP rule. Installation is opt-in and Windows prompts for administrator permission; the app rechecks the rule after elevation and reports whether it succeeded.
+
 ## Validation and references
 
 Run the real MCP-to-packaged-app workflow with:

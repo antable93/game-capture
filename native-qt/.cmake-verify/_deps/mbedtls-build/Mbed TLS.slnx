@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Solution>
+	<Configurations>
+		<BuildType Name="Debug"/>
+		<BuildType Name="Release"/>
+		<BuildType Name="MinSizeRel"/>
+		<BuildType Name="RelWithDebInfo"/>
+		<Platform Name="x64"/>
+	</Configurations>
+	<Project Path="apidoc.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="15b50f35-243d-347a-9bb2-c4e428f1cdda">
+		<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+		<Build Solution="Debug|*" Project="false"/>
+		<Build Solution="Release|*" Project="false"/>
+		<Build Solution="MinSizeRel|*" Project="false"/>
+		<Build Solution="RelWithDebInfo|*" Project="false"/>
+	</Project>
+	<Project Path="3rdparty/everest/everest.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="927b88e9-2322-3528-9e35-ce5f31794151">
+		<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="library/lib.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="eb95a894-367b-3057-a704-ade423f31164">
+		<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="library/mbedtls.vcxproj"/>
+		<BuildDependency Project="library/mbedx509.vcxproj"/>
+		<Build Solution="Debug|*" Project="false"/>
+		<Build Solution="Release|*" Project="false"/>
+		<Build Solution="MinSizeRel|*" Project="false"/>
+		<Build Solution="RelWithDebInfo|*" Project="false"/>
+	</Project>
+	<Project Path="library/mbedcrypto.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="5d3865be-9400-30e5-a1dd-ebc3f1584558">
+		<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="3rdparty/p256-m/p256m.vcxproj"/>
+	</Project>
+	<Project Path="library/mbedtls.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="3f0be69d-2557-3419-a5e4-5486aa23051b">
+		<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="library/mbedx509.vcxproj"/>
+		<BuildDependency Project="3rdparty/p256-m/p256m.vcxproj"/>
+	</Project>
+	<Project Path="library/mbedx509.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="1f17ef87-6c2e-3629-9fe3-5e17206d25fe">
+		<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="3rdparty/p256-m/p256m.vcxproj"/>
+	</Project>
+	<Project Path="3rdparty/p256-m/p256m.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="a078b757-d1a5-3e70-a162-7c3ef7980069">
+		<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Folder Name="/CMakePredefinedTargets/">
+		<Project Path="ALL_BUILD.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="0170d415-519f-3408-b9d4-da5a8176d28c" DefaultStartup="true">
+			<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+			<BuildDependency Project="3rdparty/everest/everest.vcxproj"/>
+			<BuildDependency Project="library/mbedcrypto.vcxproj"/>
+			<BuildDependency Project="library/mbedtls.vcxproj"/>
+			<BuildDependency Project="library/mbedx509.vcxproj"/>
+			<BuildDependency Project="3rdparty/p256-m/p256m.vcxproj"/>
+		</Project>
+		<Project Path="PACKAGE.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="5d5418fa-cb56-3f22-800b-89ff0f74eba7">
+			<BuildDependency Project="ALL_BUILD.vcxproj"/>
+			<BuildDependency Project="../../ZERO_CHECK.vcxproj"/>
+			<Build Solution="Debug|*" Project="false"/>
+			<Build Solution="Release|*" Project="false"/>
+			<Build Solution="MinSizeRel|*" Project="false"/>
+			<Build Solution="RelWithDebInfo|*" Project="false"/>
+		</Project>
+		<Project Path="../../ZERO_CHECK.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="74e2cfa4-a38d-3f37-9aaa-dcaff5e2b3e0"/>
+	</Folder>
+</Solution>

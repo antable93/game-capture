@@ -8,6 +8,7 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenuBar>
 #include <QComboBox>
 #include <QSpinBox>
 #include <QStandardItemModel>
@@ -318,8 +319,21 @@ void TestMainWindow::cleanup() {
 void TestMainWindow::testInitialState() {
     QVERIFY(window_ != nullptr);
     QCOMPARE(window_->windowTitle(), QString("Game Capture - Powered by VDO.Ninja"));
-    QVERIFY(window_->width() >= 900);
-    QVERIFY(window_->height() <= 760);
+    QVERIFY(window_->width() <= 760);
+    QVERIFY(window_->height() <= 560);
+
+    auto *simpleView = window_->findChild<QWidget *>("simpleMainView");
+    auto *windowList = window_->findChild<versus::ui::WindowListWidget *>();
+    auto *goLiveButton = window_->findChild<QPushButton *>("goLiveButton");
+    QVERIFY(simpleView != nullptr);
+    QVERIFY(windowList != nullptr);
+    QVERIFY(goLiveButton != nullptr);
+    QCOMPARE(windowList->parentWidget(), simpleView);
+    QCOMPARE(goLiveButton->parentWidget(), simpleView);
+    QVERIFY(window_->findChild<QLineEdit *>("streamIdInput")->isHidden());
+    QVERIFY(window_->findChild<QComboBox *>("sourceModeSelect")->isHidden());
+    QVERIFY(window_->findChild<QLabel *>("selectedPreview")->isHidden());
+    QVERIFY(window_->menuBar()->isHidden());
 }
 
 void TestMainWindow::testCloseQuitsWithLegacyTraySetting() {
@@ -374,7 +388,7 @@ void TestMainWindow::testGoLiveButtonDisabledInitially() {
     auto *goLiveButton = window_->findChild<QPushButton *>("goLiveButton");
     QVERIFY(goLiveButton != nullptr);
     QVERIFY(!goLiveButton->isEnabled());  // Should be disabled initially
-    QCOMPARE(goLiveButton->text(), QString("SELECT A SOURCE"));
+    QCOMPARE(goLiveButton->text(), QString("SELECT A SOURCE BELOW"));
     QCOMPARE(goLiveButton->accessibleName(), QString("Go live unavailable"));
     QVERIFY(goLiveButton->accessibleDescription().contains("Select a video source"));
     QVERIFY(goLiveButton->toolTip().contains("Select a video source"));
@@ -495,7 +509,7 @@ void TestMainWindow::testResetDefaultsRestoresFreshInstallState() {
     QCOMPARE(remoteToken->text(), QString());
     QCOMPARE(windowList->selectedWindowId(), QString());
     QVERIFY(!goLiveButton->isEnabled());
-    QCOMPARE(goLiveButton->text(), QString("SELECT A SOURCE"));
+    QCOMPARE(goLiveButton->text(), QString("SELECT A SOURCE BELOW"));
     QCOMPARE(window_->size(), QSize(980, 720));
     QVERIFY(resetAction->isEnabled());
 
@@ -788,6 +802,7 @@ void TestMainWindow::testPersistedCameraModeLeavesMicrophoneOff() {
     QVERIFY(microphoneCombo != nullptr);
     QCOMPARE(sourceCombo->currentData().toString(), QString("camera"));
     QCOMPARE(audioCombo->currentData().toString(), QString("none"));
+    QVERIFY(microphoneCombo->isHidden());
     QVERIFY(microphoneCombo->toolTip().contains("No microphone", Qt::CaseInsensitive));
 }
 
@@ -956,10 +971,12 @@ void TestMainWindow::testAudioSourceOptions() {
     QVERIFY(!includeMicCheck->isChecked());
     auto *microphoneCombo = window_->findChild<QComboBox*>("microphoneDeviceSelect");
     QVERIFY(microphoneCombo != nullptr);
+    QVERIFY(microphoneCombo->isHidden());
     QVERIFY(microphoneCombo->count() >= 1);
     QCOMPARE(microphoneCombo->itemData(0).toString(), QString("none"));
     auto *mute = window_->findChild<QPushButton*>("microphoneMuteButton");
     QVERIFY(mute && !mute->isEnabled());
+    QVERIFY(mute->isHidden());
     microphoneCombo->setCurrentIndex(microphoneCombo->findData(QString()));
     QVERIFY(includeMicCheck->isChecked());
     QVERIFY(mute->isEnabled());

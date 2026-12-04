@@ -7,8 +7,10 @@
 #include <exception>
 #include <chrono>
 #include <future>
+#include <format>
 #include <mutex>
 #include <thread>
+#include <unordered_set>
 
 #include <QImage>
 #include <QGuiApplication>
@@ -113,6 +115,59 @@ std::string executableStem(std::string executableName) {
         executableName.resize(executableName.size() - 4);
     }
     return executableName;
+}
+
+bool isWindowsBuiltInProgram(const std::string &executableName) {
+    static const std::unordered_set<std::string> systemExecutables = {
+        "applicationframehost",
+        "backgroundtaskhost",
+        "explorer",
+        "game-capture",
+        "lockapp",
+        "logonui",
+        "osk",
+        "searchhost",
+        "searchexperiencehost",
+        "shellhost",
+        "shellexperiencehost",
+        "startmenuexperiencehost",
+        "systemsettings",
+        "systemsettingsadminflows",
+        "textinputhost",
+        "widgets",
+        "widgetservice"
+    };
+    return systemExecutables.contains(executableStem(executableName));
+}
+
+bool isWindowRenderable(HWND hwnd) {
+    if (GetAncestor(hwnd, GA_ROOTOWNER) != hwnd ||
+        GetWindow(hwnd, GW_OWNER) != nullptr) {
+        return false;
+    }
+
+    const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    const LONG_PTR exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    if ((style & WS_VISIBLE) == 0 ||
+        (style & WS_DISABLED) != 0 ||
+        (exStyle & WS_EX_TOOLWINDOW) != 0) {
+        return false;
+    }
+
+    RECT rect{};
+    if (!GetWindowRect(hwnd, &rect)) {
+        return false;
+    }
+    const RECT virtualScreen{
+        GetSystemMetrics(SM_XVIRTUALSCREEN),
+        GetSystemMetrics(SM_YVIRTUALSCREEN),
+        GetSystemMetrics(SM_XVIRTUALSCREEN) +
+            GetSystemMetrics(SM_CXVIRTUALSCREEN),
+        GetSystemMetrics(SM_YVIRTUALSCREEN) +
+            GetSystemMetrics(SM_CYVIRTUALSCREEN)
+    };
+    RECT intersection{};
+    return IntersectRect(&intersection, &rect, &virtualScreen) != 0;
 }
 
 int windowMatchScore(const WindowInfo &window, const std::string &filterLower) {
@@ -512,7 +567,8 @@ class WindowCapture::Impl {
         std::vector<WindowInfo> windows;
         EnumWindows([](HWND hwnd, LPARAM lParam) -> BOOL {
             auto *list = reinterpret_cast<std::vector<WindowInfo> *>(lParam);
-            if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) {
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd) ||
+                !isWindowRenderable(hwnd)) {
                 return TRUE;
             }
 
@@ -531,6 +587,9 @@ class WindowCapture::Impl {
 
             DWORD processId = 0;
             GetWindowThreadProcessId(hwnd, &processId);
+            if (processId == GetCurrentProcessId()) {
+                return TRUE;
+            }
 
             HANDLE hProcess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId);
             std::string executableName;
@@ -555,6 +614,9 @@ class WindowCapture::Impl {
             int width = rect.right - rect.left;
             int height = rect.bottom - rect.top;
             if (width < 100 || height < 100) {
+                return TRUE;
+            }
+            if (isWindowsBuiltInProgram(executableName)) {
                 return TRUE;
             }
 
@@ -852,7 +914,7 @@ class WindowCapture::Impl {
                              winrt::to_string(className), static_cast<unsigned int>(GetWindowLongW(hwnd, GWL_STYLE)),
                              static_cast<unsigned int>(GetWindowLongW(hwnd, GWL_EXSTYLE)),
                              static_cast<void *>(GetAncestor(hwnd, GA_ROOT)), IsWindowVisible(hwnd) != FALSE, IsIconic(hwnd) != FALSE);
-                setLastError(fmt::format("Windows could not open the selected window for capture (0x{:08x}). Restore the player's main window, refresh the source list, and try again.", static_cast<unsigned int>(hr)));
+                setLastError(std::format("Windows could not open the selected window for capture (0x{:08x}). Restore the player's main window, refresh the source list, and try again.", static_cast<unsigned int>(hr)));
                 spdlog::error("[Capture::Impl] CreateForWindow failed with hr=0x{:08x}", (unsigned int)hr);
                 return false;
             }
@@ -913,7 +975,7 @@ class WindowCapture::Impl {
             spdlog::info("[Capture::Impl] Graphics capture started successfully");
             return true;
         } catch (const winrt::hresult_error& e) {
-            setLastError(fmt::format("Windows capture initialization failed (0x{:08x}): {}", static_cast<unsigned int>(e.code()), winrt::to_string(e.message())));
+            setLastError(std::format("Windows capture initialization failed (0x{:08x}): {}", static_cast<unsigned int>(e.code()), winrt::to_string(e.message())));
             spdlog::error("[Capture::Impl] WinRT exception: hr=0x{:08x} msg={}", (unsigned int)e.code(), winrt::to_string(e.message()));
             return false;
         } catch (const std::exception& e) {

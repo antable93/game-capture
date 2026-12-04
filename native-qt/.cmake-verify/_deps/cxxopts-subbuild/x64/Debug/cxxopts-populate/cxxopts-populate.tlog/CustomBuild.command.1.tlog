@@ -1,0 +1,150 @@
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\E035B96F62FF7477684C125C272C70B0\CXXOPTS-POPULATE-MKDIR.RULE
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -Dcfgdir=/Debug -P C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/tmp/cxxopts-populate-mkdirs.cmake
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/src/cxxopts-populate-stamp/Debug/cxxopts-populate-mkdir
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\E035B96F62FF7477684C125C272C70B0\CXXOPTS-POPULATE-DOWNLOAD.RULE
+setlocal
+cd C:\Users\adeve\source\repos\game-capture\native-qt\.cmake-verify\_deps
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/tmp/cxxopts-populate-gitclone.cmake
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/src/cxxopts-populate-stamp/Debug/cxxopts-populate-download
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\E035B96F62FF7477684C125C272C70B0\CXXOPTS-POPULATE-UPDATE.RULE
+setlocal
+cd C:\Users\adeve\source\repos\game-capture\native-qt\.cmake-verify\_deps\cxxopts-src
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -Dcan_fetch=YES -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/tmp/cxxopts-populate-gitupdate.cmake
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\E035B96F62FF7477684C125C272C70B0\CXXOPTS-POPULATE-PATCH.RULE
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/src/cxxopts-populate-stamp/Debug/cxxopts-populate-patch
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\E035B96F62FF7477684C125C272C70B0\CXXOPTS-POPULATE-CONFIGURE.RULE
+setlocal
+cd C:\Users\adeve\source\repos\game-capture\native-qt\.cmake-verify\_deps\cxxopts-build
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/src/cxxopts-populate-stamp/Debug/cxxopts-populate-configure
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\E035B96F62FF7477684C125C272C70B0\CXXOPTS-POPULATE-BUILD.RULE
+setlocal
+cd C:\Users\adeve\source\repos\game-capture\native-qt\.cmake-verify\_deps\cxxopts-build
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/src/cxxopts-populate-stamp/Debug/cxxopts-populate-build
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\E035B96F62FF7477684C125C272C70B0\CXXOPTS-POPULATE-INSTALL.RULE
+setlocal
+cd C:\Users\adeve\source\repos\game-capture\native-qt\.cmake-verify\_deps\cxxopts-build
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/src/cxxopts-populate-stamp/Debug/cxxopts-populate-install
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\E035B96F62FF7477684C125C272C70B0\CXXOPTS-POPULATE-TEST.RULE
+setlocal
+cd C:\Users\adeve\source\repos\game-capture\native-qt\.cmake-verify\_deps\cxxopts-build
+if %errorlevel% neq 0 goto :cmEnd
+C:
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E echo_append
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/src/cxxopts-populate-stamp/Debug/cxxopts-populate-test
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\3E04489C8076DD3014D81F9611ECEBE9\CXXOPTS-POPULATE-COMPLETE.RULE
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E make_directory C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/CMakeFiles/Debug
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/CMakeFiles/Debug/cxxopts-populate-complete
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E touch C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/cxxopts-populate-prefix/src/cxxopts-populate-stamp/Debug/cxxopts-populate-done
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKEFILES\2BF5A935FA638AD6A501806AC387E810\CXXOPTS-POPULATE.RULE
+setlocal
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ADEVE\SOURCE\REPOS\GAME-CAPTURE\NATIVE-QT\.CMAKE-VERIFY\_DEPS\CXXOPTS-SUBBUILD\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild -BC:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild --check-stamp-file C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/cxxopts-subbuild/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

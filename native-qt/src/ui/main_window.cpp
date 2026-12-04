@@ -1,4 +1,4 @@
-﻿#include "versus/ui/main_window.h"
+#include "versus/ui/main_window.h"
 
 #include "versus/ui/update_checker.h"
 
@@ -57,9 +57,12 @@
 #include <algorithm>
 #include <cmath>
 #include <exception>
+#include <memory>
+#include <string>
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #include <wincrypt.h>
 #include <tlhelp32.h>
 #endif
@@ -538,6 +541,7 @@ QString defaultLogFolderPath() {
 #ifdef _WIN32
 struct FirewallRuleState {
     bool present = false;
+    bool enabled = false;
     bool programMatchesCurrentExe = false;
     QString programPath;
     QString details;
@@ -549,25 +553,6 @@ QString normalizedAbsolutePath(const QString &path) {
         ? info.absoluteFilePath()
         : info.canonicalFilePath();
     return QDir::toNativeSeparators(resolved).toLower();
-}
-
-bool currentExecutableLooksInstalled(const QString &exePath) {
-    const QString normalizedExe = normalizedAbsolutePath(exePath);
-    const QStringList roots = {
-        qEnvironmentVariable("ProgramFiles"),
-        qEnvironmentVariable("ProgramFiles(x86)")
-    };
-
-    for (const QString &root : roots) {
-        if (root.isEmpty()) {
-            continue;
-        }
-        const QString installedRoot = normalizedAbsolutePath(QDir(root).filePath("Game Capture"));
-        if (!installedRoot.isEmpty() && normalizedExe.startsWith(installedRoot + "\\")) {
-            return true;
-        }
-    }
-    return false;
 }
 
 bool envFlagEnabled(const char *name) {
@@ -582,10 +567,10 @@ bool suppressFirewallWarningUi(const QString &exePath) {
     return QFileInfo(exePath).baseName().startsWith("test_", Qt::CaseInsensitive);
 }
 
-FirewallRuleState queryFirewallRuleForCurrentExe() {
-    FirewallRuleState state;
-    const QString currentExe = normalizedAbsolutePath(QCoreApplication::applicationFilePath());
+QString quotePowershellString(const QString &value);
 
+FirewallRuleState queryNamedFirewallRuleForCurrentExe() {
+    FirewallRuleState state;
     QProcess netsh;
     netsh.start(
         "netsh",
@@ -597,34 +582,167 @@ FirewallRuleState queryFirewallRuleForCurrentExe() {
             "name=Game Capture WebRTC UDP",
             "verbose"
         });
-    if (!netsh.waitForFinished(2500)) {
+    if (!netsh.waitForFinished(3000)) {
         netsh.kill();
         netsh.waitForFinished(500);
-        state.details = "netsh timed out";
+        state.details = "netsh firewall verification timed out";
         return state;
     }
 
     const QString output = QString::fromLocal8Bit(netsh.readAllStandardOutput()) +
-                           QString::fromLocal8Bit(netsh.readAllStandardError());
+        QString::fromLocal8Bit(netsh.readAllStandardError());
     state.details = output.trimmed();
-    state.present = netsh.exitStatus() == QProcess::NormalExit && netsh.exitCode() == 0 &&
-                    output.contains("Rule Name:", Qt::CaseInsensitive);
-
-    const QStringList lines = output.split('\n');
+    state.present = netsh.exitStatus() == QProcess::NormalExit &&
+        netsh.exitCode() == 0 &&
+        output.contains("Rule Name:", Qt::CaseInsensitive);
+    state.enabled = output.contains(QRegularExpression(
+        QStringLiteral("^\\s*Enabled:\\s*Yes\\s*$"),
+        QRegularExpression::CaseInsensitiveOption |
+        QRegularExpression::MultilineOption));
+    const auto lines = output.split('\n');
     for (QString line : lines) {
         line = line.trimmed();
-        if (!line.startsWith("Program:", Qt::CaseInsensitive)) {
-            continue;
+        if (line.startsWith("Program:", Qt::CaseInsensitive)) {
+            state.programPath = line.section(':', 1).trimmed();
+            state.programMatchesCurrentExe =
+                normalizedAbsolutePath(state.programPath) ==
+                normalizedAbsolutePath(QCoreApplication::applicationFilePath());
+            break;
         }
-        const int separator = line.indexOf(':');
-        if (separator >= 0) {
-            state.programPath = line.mid(separator + 1).trimmed();
-            state.programMatchesCurrentExe = normalizedAbsolutePath(state.programPath) == currentExe;
+    }
+    return state;
+}
+
+FirewallRuleState queryFirewallRuleForCurrentExe() {
+    FirewallRuleState state;
+    const QString currentExe = normalizedAbsolutePath(QCoreApplication::applicationFilePath());
+    const QString query = QString(
+        "$ErrorActionPreference='Stop';"
+        "$exe=[IO.Path]::GetFullPath(%1);"
+        "$rules=@(Get-NetFirewallRule -PolicyStore ActiveStore | "
+        "Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' });"
+        "$matches=@("
+        "foreach($rule in $rules){"
+        "$app=Get-NetFirewallApplicationFilter -AssociatedNetFirewallRule $rule;"
+        "$port=Get-NetFirewallPortFilter -AssociatedNetFirewallRule $rule;"
+        "if($app.Program -and $port.Protocol -eq 'UDP' -and "
+        "[IO.Path]::GetFullPath($app.Program) -eq $exe){"
+        "[pscustomobject]@{"
+        "name=[string]$rule.DisplayName;"
+        "program=[string]$app.Program;"
+        "enabled=$true;"
+        "protocol=[string]$port.Protocol}}"
+        "});"
+        "[pscustomobject]@{"
+        "matches=@($matches);"
+        "matchCount=$matches.Count;"
+        "} | ConvertTo-Json -Compress -Depth 4")
+        .arg(quotePowershellString(QCoreApplication::applicationFilePath()));
+    const QByteArray utf16(
+        reinterpret_cast<const char *>(query.utf16()),
+        query.size() * static_cast<int>(sizeof(ushort)));
+
+    QProcess powershell;
+    powershell.start(
+        "powershell.exe",
+        QStringList{
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-EncodedCommand",
+            QString::fromLatin1(utf16.toBase64())
+        });
+    if (!powershell.waitForFinished(15000)) {
+        powershell.kill();
+        powershell.waitForFinished(500);
+        state.details = "PowerShell firewall query timed out";
+        return state;
+    }
+
+    const QByteArray standardOutput = powershell.readAllStandardOutput();
+    const QString output = QString::fromUtf8(standardOutput);
+    const QString errorOutput = QString::fromLocal8Bit(powershell.readAllStandardError()).trimmed();
+    state.details = output.trimmed();
+    if (powershell.exitStatus() != QProcess::NormalExit || powershell.exitCode() != 0) {
+        state.details = errorOutput.isEmpty() ? "PowerShell firewall query failed" : errorOutput;
+        return state;
+    }
+
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(standardOutput, &parseError);
+    const QJsonObject root = document.object();
+    if (parseError.error != QJsonParseError::NoError) {
+        state.details = QString("Invalid firewall query output: %1").arg(parseError.errorString());
+        return state;
+    }
+    const QJsonArray matches = root.value("matches").toArray();
+    if (matches.isEmpty()) {
+        return state;
+    }
+
+    for (const QJsonValue &value : matches) {
+        const QJsonObject match = value.toObject();
+        const QString programPath = match.value("program").toString();
+        state.present = true;
+        state.enabled = state.enabled || match.value("enabled").toBool();
+        state.programMatchesCurrentExe =
+            state.programMatchesCurrentExe ||
+            normalizedAbsolutePath(programPath) == currentExe;
+        if (state.programPath.isEmpty()) {
+            state.programPath = programPath;
         }
-        break;
     }
 
     return state;
+}
+
+QString quotePowershellString(const QString &value) {
+    QString escaped = value;
+    return QStringLiteral("'%1'").arg(escaped.replace(
+        QLatin1Char('\''), QStringLiteral("''")));
+}
+
+QString firewallInstallCommand(const QString &currentExe) {
+    const QString executable = QDir::toNativeSeparators(currentExe);
+    return QString(
+        "/d /s /c \"netsh advfirewall firewall delete rule "
+        "name=\"Game Capture WebRTC UDP\" >nul 2>&1 & "
+        "netsh advfirewall firewall add rule "
+        "name=\"Game Capture WebRTC UDP\" dir=in action=allow "
+        "program=\"%1\" protocol=UDP enable=yes profile=any\"")
+        .arg(executable);
+}
+
+struct ElevatedFirewallInstall {
+    std::shared_ptr<HANDLE> process;
+    DWORD error = ERROR_SUCCESS;
+};
+
+ElevatedFirewallInstall startElevatedFirewallInstall(const QString &currentExe) {
+    const QString parameters = firewallInstallCommand(currentExe);
+    const std::wstring file = L"cmd.exe";
+    const std::wstring args(parameters.toStdWString());
+
+    SHELLEXECUTEINFOW info{};
+    info.cbSize = sizeof(info);
+    info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+    info.lpVerb = L"runas";
+    info.lpFile = file.c_str();
+    info.lpParameters = args.c_str();
+    info.nShow = SW_HIDE;
+
+    ElevatedFirewallInstall result;
+    if (!ShellExecuteExW(&info)) {
+        result.error = GetLastError();
+        return result;
+    }
+    if (!info.hProcess) {
+        result.error = ERROR_INVALID_HANDLE;
+        return result;
+    }
+    result.process = std::make_shared<HANDLE>(info.hProcess);
+    return result;
 }
 #endif
 
@@ -820,36 +938,103 @@ void MainWindow::showFirewallWarningIfNeeded() {
         return;
     }
 
-    const FirewallRuleState firewall = queryFirewallRuleForCurrentExe();
-    if (firewall.present && firewall.programMatchesCurrentExe) {
+    QMessageBox prompt(this);
+    prompt.setIcon(QMessageBox::Question);
+    prompt.setWindowTitle("Game Capture Screenshare Setup");
+    prompt.setText("Have you installed the Windows feature that allows this screenshare to work?");
+    prompt.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+    prompt.button(QMessageBox::No)->setText("No - Please Install");
+    prompt.setDefaultButton(QMessageBox::Yes);
+    if (prompt.exec() != QMessageBox::Yes) {
+        spdlog::info("[UI] User requested Windows Firewall rule installation for '{}'",
+                     currentExe.toStdString());
+    } else {
         return;
     }
 
-    QSettings settings = makeUiSettings();
-    const QString dismissedPath = settings.value("network/firewallWarningDismissedForPath").toString();
-    if (normalizedAbsolutePath(dismissedPath) == normalizedAbsolutePath(currentExe)) {
+    ElevatedFirewallInstall install = startElevatedFirewallInstall(currentExe);
+    if (!install.process) {
+        const bool cancelled = install.error == ERROR_CANCELLED;
+        if (cancelled) {
+            spdlog::info("[UI] Windows Firewall rule installation was cancelled by the user");
+            QMessageBox::information(
+                this,
+                "Firewall Rule Not Installed",
+                "Administrator permission was not granted, so the Game Capture firewall rule was not changed.");
+        } else {
+            spdlog::error("[UI] Could not request elevation for Windows Firewall rule installation: error={}",
+                          install.error);
+            QMessageBox::warning(
+                this,
+                "Firewall Rule Not Installed",
+                QString("Game Capture could not request administrator permission (Windows error %1).")
+                    .arg(install.error));
+        }
         return;
     }
 
-    const bool installedPath = currentExecutableLooksInstalled(currentExe);
-    const QString issue = firewall.present
-        ? QString("The existing Windows Firewall rule points to:\n%1").arg(firewall.programPath)
-        : QString("Windows Firewall does not have the Game Capture WebRTC UDP rule.");
-    const QString guidance = installedPath
-        ? "Re-run the Game Capture setup installer or add an inbound UDP allow rule for this executable."
-        : "Portable and ZIP copies cannot add this rule automatically. Use the Game Capture setup installer or add an inbound UDP allow rule for this executable.";
+    QTimer *completionTimer = new QTimer(this);
+    completionTimer->setInterval(250);
+    const auto finishInstallation = [this, currentExe, process = install.process](QTimer *timer) {
+        DWORD exitCode = 1;
+        if (!GetExitCodeProcess(*process, &exitCode)) {
+            const DWORD processError = GetLastError();
+            HANDLE completedProcess = *process;
+            *process = nullptr;
+            CloseHandle(completedProcess);
+            timer->stop();
+            timer->deleteLater();
+            spdlog::error(
+                "[UI] Could not inspect elevated Windows Firewall installer: error={}",
+                processError);
+            QMessageBox::warning(
+                this,
+                "Firewall Rule Status Unknown",
+                QString("Game Capture could not verify the firewall installation (Windows error %1).")
+                    .arg(processError));
+            return;
+        }
+        if (exitCode == STILL_ACTIVE) {
+            return;
+        }
 
-    spdlog::warn("[UI] Windows Firewall rule is missing or does not match current executable: exe='{}' rulePresent={} ruleProgram='{}'",
-                 currentExe.toStdString(),
-                 firewall.present,
-                 firewall.programPath.toStdString());
+        HANDLE completedProcess = *process;
+        *process = nullptr;
+        CloseHandle(completedProcess);
+        timer->stop();
+        timer->deleteLater();
 
-    settings.setValue("network/firewallWarningDismissedForPath", currentExe);
-    QMessageBox::warning(
-        this,
-        "Windows Firewall May Block Direct Connections",
-        QString("%1\n\n%2\n\nWithout this rule, WebRTC may fall back to relay servers or fail to connect directly.")
-            .arg(issue, guidance));
+        const FirewallRuleState updated = queryNamedFirewallRuleForCurrentExe();
+        if (exitCode == 0 && updated.present && updated.enabled &&
+            updated.programMatchesCurrentExe) {
+            spdlog::info("[UI] Installed Windows Firewall rule for '{}'", currentExe.toStdString());
+            QMessageBox::information(
+                this,
+                "Screenshare Feature Installed",
+                "Screenshare feature has been successfully installed.");
+            return;
+        }
+
+        spdlog::error(
+            "[UI] Windows Firewall rule installation did not produce a matching enabled rule: exitCode={} details='{}'",
+            exitCode,
+            updated.details.toStdString());
+        QMessageBox::warning(
+            this,
+            "Firewall Rule Not Installed",
+            "Windows did not create the requested Game Capture firewall rule. "
+            "Check your firewall policy or contact your administrator.");
+    };
+    connect(completionTimer, &QTimer::timeout, completionTimer, [completionTimer, finishInstallation]() {
+        finishInstallation(completionTimer);
+    });
+    QObject::connect(completionTimer, &QObject::destroyed, [process = install.process]() {
+        if (*process) {
+            CloseHandle(*process);
+            *process = nullptr;
+        }
+    });
+    completionTimer->start();
 #endif
 }
 
@@ -1535,9 +1720,11 @@ void MainWindow::setupUI() {
     microphoneDeviceSelect_->setAccessibleName("Microphone or input device");
     microphoneDeviceSelect_->setToolTip(
         "No microphone is captured by default. Select an input to add it to your audio; mute it live with the adjacent button.");
+    microphoneDeviceSelect_->hide();
     refreshMicrophoneDevices();
     installComboWheelGuard(microphoneDeviceSelect_);
     microphoneLabel->setBuddy(microphoneDeviceSelect_);
+    microphoneLabel->hide();
     microphoneLayout->addWidget(microphoneLabel);
     microphoneLayout->addWidget(microphoneDeviceSelect_, 1);
     microphoneMuteButton_ = new QPushButton("Mute", this);
@@ -1545,6 +1732,7 @@ void MainWindow::setupUI() {
     microphoneMuteButton_->setAccessibleName("Mute microphone");
     microphoneMuteButton_->setCheckable(true);
     microphoneMuteButton_->setEnabled(false);
+    microphoneMuteButton_->hide();
     microphoneMuteButton_->setToolTip("Mute or unmute only the microphone while live. Game/app audio continues.");
     microphoneLayout->addWidget(microphoneMuteButton_);
     connect(microphoneMuteButton_, &QPushButton::toggled, this, [this](bool muted) {
@@ -2084,7 +2272,8 @@ void MainWindow::setupUI() {
     goLiveButton_ = new QPushButton("GO LIVE", this);
     goLiveButton_->setObjectName("goLiveButton");
     goLiveButton_->setAccessibleName("Go live");
-    goLiveButton_->setFixedSize(200, 50);
+    goLiveButton_->setFixedHeight(50);
+    goLiveButton_->setMinimumWidth(260);
     goLiveButton_->setEnabled(false);
     updateGoLiveButton();
     connect(goLiveButton_, &QPushButton::clicked, this, &MainWindow::onGoLiveClicked);
@@ -2313,14 +2502,32 @@ void MainWindow::setupUI() {
 
     layout->addStretch();
 
-    auto *scrollArea = new QScrollArea(this);
-    scrollArea->setObjectName("mainScrollArea");
-    scrollArea->setWidgetResizable(true);
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setWidget(content);
-    setCentralWidget(scrollArea);
-    resize(980, 720);
-    setMinimumSize(760, 520);
+    auto *simpleContent = new QWidget(this);
+    simpleContent->setObjectName("simpleMainView");
+    auto *simpleLayout = new QVBoxLayout(simpleContent);
+    simpleLayout->setContentsMargins(16, 16, 16, 16);
+    simpleLayout->setSpacing(16);
+    auto *simpleButtonLayout = new QHBoxLayout();
+    simpleButtonLayout->addStretch();
+    goLiveButton_->setParent(simpleContent);
+    simpleButtonLayout->addWidget(goLiveButton_);
+    simpleButtonLayout->addStretch();
+    simpleLayout->addLayout(simpleButtonLayout);
+    copyShareLinkButton_->setParent(simpleContent);
+    copyShareLinkButton_->setText("Click Here To Copy Screenshare Link");
+    copyShareLinkButton_->setMaximumWidth(340);
+    simpleLayout->addWidget(
+        copyShareLinkButton_,
+        0,
+        Qt::AlignHCenter);
+    windowListWidget_->setParent(simpleContent);
+    simpleLayout->addWidget(windowListWidget_, 1);
+    content->hide();
+
+    setCentralWidget(simpleContent);
+    menuBar()->hide();
+    resize(620, 520);
+    setMinimumSize(480, 360);
 
 }
 
@@ -3306,6 +3513,25 @@ void MainWindow::onGoLiveClicked() {
                 if (self->openShareLinkTrayAction_) {
                     self->openShareLinkTrayAction_->setEnabled(!shareLink.isEmpty());
                 }
+                if (!shareLink.isEmpty() && !self->core_->isExternalOutput()) {
+                    QMessageBox shareDialog(self);
+                    shareDialog.setIcon(QMessageBox::Information);
+                    shareDialog.setWindowTitle("Screenshare Link");
+                    shareDialog.setText("Your screenshare is live.");
+                    shareDialog.setInformativeText(shareLink);
+                    shareDialog.setTextInteractionFlags(
+                        Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+                    auto *copyButton = shareDialog.addButton(
+                        "Copy Link",
+                        QMessageBox::ActionRole);
+                    shareDialog.addButton(QMessageBox::Close);
+                    shareDialog.setDefaultButton(copyButton);
+                    shareDialog.exec();
+                    if (shareDialog.clickedButton() == copyButton) {
+                        QGuiApplication::clipboard()->setText(shareLink);
+                        self->showMinimized();
+                    }
+                }
 
                 if (self->statsPanel_) {
                     self->statsPanel_->setVisible(true);
@@ -3438,7 +3664,7 @@ void MainWindow::updateGoLiveButton() {
         }
     } else {
         const bool sourceSelected = !selectedWindowId_.isEmpty();
-        goLiveButton_->setText(sourceSelected ? "GO LIVE" : "SELECT A SOURCE");
+        goLiveButton_->setText(sourceSelected ? "GO LIVE" : "SELECT A SOURCE BELOW");
         goLiveButton_->setAccessibleName(sourceSelected ? "Go live" : "Go live unavailable");
         goLiveButton_->setAccessibleDescription(
             sourceSelected

@@ -18,7 +18,62 @@ endif()
 
 if(WIN32)
     add_definitions(-DUNICODE -D_UNICODE -DWIN32_LEAN_AND_MEAN -DNOMINMAX -D_COROUTINE_ABI=1)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    option(VERSUS_STATIC_RUNTIME "Link the MSVC runtime statically" OFF)
+    if(VERSUS_STATIC_RUNTIME)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    else()
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+    endif()
+    if(MSVC)
+        add_compile_options(/Zc:__cplusplus)
+        if(DEFINED Qt6_DIR AND Qt6_DIR MATCHES "[\\/]mingw_64([\\/]|$)")
+            unset(Qt6_DIR CACHE)
+            unset(Qt6_DIR)
+        endif()
+        if(DEFINED CMAKE_PREFIX_PATH)
+            set(_versus_filtered_prefix_paths)
+            foreach(_versus_prefix_path IN LISTS CMAKE_PREFIX_PATH)
+                if(NOT _versus_prefix_path MATCHES "[\\/]mingw_64([\\/]|$)")
+                    list(APPEND _versus_filtered_prefix_paths "${_versus_prefix_path}")
+                endif()
+            endforeach()
+            set(CMAKE_PREFIX_PATH "${_versus_filtered_prefix_paths}" CACHE STRING "" FORCE)
+            unset(_versus_filtered_prefix_paths)
+            unset(_versus_prefix_path)
+        endif()
+    endif()
+endif()
+
+if(WIN32 AND NOT DEFINED Qt6_DIR AND (NOT DEFINED CMAKE_PREFIX_PATH OR CMAKE_PREFIX_PATH STREQUAL ""))
+    if(MSVC)
+        set(_versus_qt_toolchains msvc2022_64 msvc2019_64)
+    elseif(MINGW)
+        set(_versus_qt_toolchains mingw_64)
+    else()
+        set(_versus_qt_toolchains msvc2022_64 msvc2019_64 mingw_64)
+    endif()
+
+    file(GLOB _versus_qt_versions LIST_DIRECTORIES true "C:/Qt/*")
+    list(SORT _versus_qt_versions COMPARE NATURAL ORDER DESCENDING)
+    foreach(_versus_qt_version IN LISTS _versus_qt_versions)
+        foreach(_versus_qt_toolchain IN LISTS _versus_qt_toolchains)
+            set(_versus_qt_root "${_versus_qt_version}/${_versus_qt_toolchain}")
+            if(EXISTS "${_versus_qt_root}/lib/cmake/Qt6/Qt6Config.cmake")
+                list(PREPEND CMAKE_PREFIX_PATH "${_versus_qt_root}")
+                set(_versus_qt_found TRUE)
+                break()
+            endif()
+        endforeach()
+        if(_versus_qt_found)
+            break()
+        endif()
+    endforeach()
+    unset(_versus_qt_root)
+    unset(_versus_qt_toolchain)
+    unset(_versus_qt_toolchains)
+    unset(_versus_qt_version)
+    unset(_versus_qt_versions)
+    unset(_versus_qt_found)
 endif()
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -32,6 +87,9 @@ option(VERSUS_USE_SPOUT "Enable Spout2 source support on Windows" ON)
 
 find_package(Threads REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+if(MSVC AND Qt6_DIR MATCHES "[\\/]mingw_64([\\/]|$)")
+    message(FATAL_ERROR "MSVC toolchain cannot use MinGW Qt: ${Qt6_DIR}. Install a matching Qt MSVC kit (for example C:/Qt/<version>/msvc2022_64) and set CMAKE_PREFIX_PATH or Qt6_DIR accordingly.")
+endif()
 
 include(FetchContent)
 
@@ -106,6 +164,7 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/gabime/spdlog.git
     GIT_TAG v1.13.0
 )
+set(SPDLOG_USE_STD_FORMAT ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(spdlog)
 
 FetchContent_Declare(
@@ -254,6 +313,7 @@ if(WIN32)
         oleaut32
         uuid
         user32
+        shell32
         gdi32
         shlwapi
         winmm
@@ -287,6 +347,20 @@ if(WIN32)
                 "$<TARGET_FILE_DIR:game-capture>/ffmpeg/bin/ffmpeg.exe")
     else()
         message(STATUS "FFmpeg bundle not staged; release packaging will fail unless native-qt/tools/fetch-ffmpeg-lgpl.ps1 is run or missing FFmpeg is explicitly allowed")
+    endif()
+
+    get_target_property(VERSUS_QT_CORE_TYPE Qt6::Core TYPE)
+    get_target_property(VERSUS_QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+    if(NOT VERSUS_QT_CORE_TYPE STREQUAL "STATIC_LIBRARY" AND VERSUS_QT_QMAKE_EXECUTABLE)
+        get_filename_component(VERSUS_QT_BIN_DIR "${VERSUS_QT_QMAKE_EXECUTABLE}" DIRECTORY)
+        find_program(VERSUS_WINDEPLOYQT_EXECUTABLE windeployqt HINTS "${VERSUS_QT_BIN_DIR}" NO_DEFAULT_PATH)
+        if(VERSUS_WINDEPLOYQT_EXECUTABLE)
+            add_custom_command(TARGET game-capture POST_BUILD
+                COMMAND "${VERSUS_WINDEPLOYQT_EXECUTABLE}" --no-compiler-runtime --no-translations --verbose 0 "$<TARGET_FILE:game-capture>"
+                COMMENT "Deploying Qt runtime for game-capture")
+        else()
+            message(WARNING "Qt windeployqt not found in ${VERSUS_QT_BIN_DIR}; game-capture.exe may miss Qt runtime DLLs")
+        endif()
     endif()
 endif()
 
@@ -423,7 +497,7 @@ if(VERSUS_BUILD_TESTS)
     endif()
     if(WIN32)
         target_link_libraries(versus-lib PUBLIC
-            ole32 crypt32 oleaut32 uuid user32 gdi32 shlwapi winmm dwmapi d3d11 dxgi winhttp
+            ole32 crypt32 oleaut32 uuid user32 shell32 gdi32 shlwapi winmm dwmapi d3d11 dxgi winhttp
             dbghelp runtimeobject mf mfplat mfreadwrite mfuuid
         )
     endif()

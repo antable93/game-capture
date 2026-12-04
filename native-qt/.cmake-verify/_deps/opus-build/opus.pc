@@ -1,0 +1,16 @@
+# Opus codec reference implementation pkg-config file
+
+prefix=C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-src/INSTALL
+exec_prefix=C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-src/INSTALL
+libdir=C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-src/INSTALL/lib
+includedir=C:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-src/INSTALL/include
+
+Name: Opus
+Description: Opus IETF audio codec ( build)
+URL: https://opus-codec.org/
+Version: 1.4
+Requires:
+Conflicts:
+Libs: -LC:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-src/INSTALL/lib -lopus
+Libs.private: 
+Cflags: -IC:/Users/adeve/source/repos/game-capture/native-qt/.cmake-verify/_deps/spout2-src/INSTALL/include/opus

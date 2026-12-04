@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Solution>
+	<Configurations>
+		<BuildType Name="Debug"/>
+		<BuildType Name="Release"/>
+		<BuildType Name="MinSizeRel"/>
+		<BuildType Name="RelWithDebInfo"/>
+		<Platform Name="x64"/>
+	</Configurations>
+	<Project Path="_deps/spout2-build/SPOUTSDK/SpoutGL/Spout.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="b6299a17-45c2-38bf-b539-49db360698b8">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/spout2-build/SPOUTSDK/SpoutLibrary/SpoutLibrary.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="a8448cdd-c33e-305e-99d1-26cff1a72012">
+		<BuildDependency Project="_deps/spout2-build/SPOUTSDK/SpoutGL/Spout_static.vcxproj"/>
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/spout2-build/SPOUTSDK/SpoutLibrary/SpoutLibrary_static.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="6f4fd9f2-e282-3a8c-9747-997523134a5f">
+		<BuildDependency Project="_deps/spout2-build/SPOUTSDK/SpoutGL/Spout_static.vcxproj"/>
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/spout2-build/SPOUTSDK/SpoutGL/Spout_static.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="07506da4-5d08-31f4-bfad-ffe5b1ca032b">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/mbedtls-build/apidoc.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="15b50f35-243d-347a-9bb2-c4e428f1cdda">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<Build Solution="Debug|*" Project="false"/>
+		<Build Solution="Release|*" Project="false"/>
+		<Build Solution="MinSizeRel|*" Project="false"/>
+		<Build Solution="RelWithDebInfo|*" Project="false"/>
+	</Project>
+	<Project Path="_deps/libdatachannel-build/datachannel.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="fe813c11-6a1d-39e8-a87b-4437e1ce6d05">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libjuice/juice.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedtls.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libsrtp/srtp2.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/usrsctp/usrsctplib/usrsctp.vcxproj"/>
+	</Project>
+	<Project Path="_deps/libdatachannel-build/datachannel-static.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="b42edc12-7cfb-30d9-a6c4-baee6f0a8050">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libjuice/juice-static.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedtls.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libsrtp/srtp2.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/usrsctp/usrsctplib/usrsctp.vcxproj"/>
+	</Project>
+	<Project Path="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="927b88e9-2322-3528-9e35-ce5f31794151">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="game-capture.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="489020dd-7585-3ff3-a89f-4fdd17f44d0d">
+		<BuildDependency Project="_deps/spout2-build/SPOUTSDK/SpoutLibrary/SpoutLibrary_static.vcxproj"/>
+		<BuildDependency Project="_deps/spout2-build/SPOUTSDK/SpoutGL/Spout_static.vcxproj"/>
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/datachannel-static.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libjuice/juice-static.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedtls.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+		<BuildDependency Project="_deps/opus-build/opus.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+		<BuildDependency Project="_deps/spdlog-build/spdlog.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libsrtp/srtp2.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/usrsctp/usrsctplib/usrsctp.vcxproj"/>
+	</Project>
+	<Project Path="_deps/libdatachannel-build/deps/libjuice/juice.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="47c09848-3656-3195-8904-69951caee681">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/libdatachannel-build/deps/libjuice/juice-static.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="f2bd1702-b922-36fa-937d-bd0368c42efa">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/mbedtls-build/library/lib.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="eb95a894-367b-3057-a704-ade423f31164">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedtls.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+		<Build Solution="Debug|*" Project="false"/>
+		<Build Solution="Release|*" Project="false"/>
+		<Build Solution="MinSizeRel|*" Project="false"/>
+		<Build Solution="RelWithDebInfo|*" Project="false"/>
+	</Project>
+	<Project Path="_deps/mbedtls-build/library/mbedcrypto.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="5d3865be-9400-30e5-a1dd-ebc3f1584558">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+	</Project>
+	<Project Path="_deps/mbedtls-build/library/mbedtls.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="3f0be69d-2557-3419-a5e4-5486aa23051b">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+	</Project>
+	<Project Path="_deps/mbedtls-build/library/mbedx509.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="1f17ef87-6c2e-3629-9fe3-5e17206d25fe">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+	</Project>
+	<Project Path="_deps/opus-build/opus.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="225343f0-19aa-3946-8906-98aace649ca2">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="a078b757-d1a5-3e70-a162-7c3ef7980069">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/spdlog-build/spdlog.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="92c1c5d8-fe1d-3f7b-b32f-6ee16e76bba8">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Project Path="_deps/libdatachannel-build/deps/libsrtp/srtp2.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="17a269e1-4aa0-31d8-8623-33b07afb7d56">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedtls.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+	</Project>
+	<Project Path="test-stream.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="376921ad-9df3-3a8b-b07a-23372fbb462b">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/datachannel-static.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libjuice/juice-static.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedtls.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libsrtp/srtp2.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/usrsctp/usrsctplib/usrsctp.vcxproj"/>
+	</Project>
+	<Project Path="test-websocket.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="d89cdf9a-7aa8-3b93-955e-fbf4c0c2db5b">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/datachannel-static.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libjuice/juice-static.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedtls.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+		<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/libsrtp/srtp2.vcxproj"/>
+		<BuildDependency Project="_deps/libdatachannel-build/deps/usrsctp/usrsctplib/usrsctp.vcxproj"/>
+	</Project>
+	<Project Path="_deps/libdatachannel-build/deps/usrsctp/usrsctplib/usrsctp.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="e0e85529-5450-3b55-b25b-644dd57522ee">
+		<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+	</Project>
+	<Folder Name="/CMakePredefinedTargets/">
+		<Project Path="ALL_BUILD.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="0170d415-519f-3408-b9d4-da5a8176d28c" DefaultStartup="true">
+			<BuildDependency Project="_deps/spout2-build/SPOUTSDK/SpoutLibrary/SpoutLibrary_static.vcxproj"/>
+			<BuildDependency Project="_deps/spout2-build/SPOUTSDK/SpoutGL/Spout_static.vcxproj"/>
+			<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+			<BuildDependency Project="_deps/mbedtls-build/3rdparty/everest/everest.vcxproj"/>
+			<BuildDependency Project="game-capture.vcxproj"/>
+			<BuildDependency Project="_deps/mbedtls-build/library/mbedcrypto.vcxproj"/>
+			<BuildDependency Project="_deps/mbedtls-build/library/mbedtls.vcxproj"/>
+			<BuildDependency Project="_deps/mbedtls-build/library/mbedx509.vcxproj"/>
+			<BuildDependency Project="_deps/opus-build/opus.vcxproj"/>
+			<BuildDependency Project="_deps/mbedtls-build/3rdparty/p256-m/p256m.vcxproj"/>
+			<BuildDependency Project="_deps/spdlog-build/spdlog.vcxproj"/>
+			<BuildDependency Project="test-stream.vcxproj"/>
+			<BuildDependency Project="test-websocket.vcxproj"/>
+		</Project>
+		<Project Path="PACKAGE.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="5d5418fa-cb56-3f22-800b-89ff0f74eba7">
+			<BuildDependency Project="ALL_BUILD.vcxproj"/>
+			<BuildDependency Project="ZERO_CHECK.vcxproj"/>
+			<Build Solution="Debug|*" Project="false"/>
+			<Build Solution="Release|*" Project="false"/>
+			<Build Solution="MinSizeRel|*" Project="false"/>
+			<Build Solution="RelWithDebInfo|*" Project="false"/>
+		</Project>
+		<Project Path="ZERO_CHECK.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="74e2cfa4-a38d-3f37-9aaa-dcaff5e2b3e0"/>
+	</Folder>
+</Solution>
